@@ -6,8 +6,8 @@ import csv
 
 
 class Discovery_geometry_setup():
-    def __init__(self,file_path, geometry_parameters_file_path):
-        self.file_path = file_path
+    def __init__(self,file_path_discovery, geometry_parameters_file_path):
+        self.file_path_discovery = file_path_discovery
         self.geometry_parameters_file_path = geometry_parameters_file_path
 
     def read_parameters(self) -> dict:
@@ -83,7 +83,7 @@ class Discovery_geometry_setup():
         
         try:
             modeler = launch_modeler() # Použití správného importu
-            design = modeler.open_file(self.file_path)
+            design = modeler.open_file(self.file_path_discovery)
             
             my_parameters = design.parameters
             parameter_to_set = my_parameters[number_of_parameter]
@@ -92,7 +92,7 @@ class Discovery_geometry_setup():
             parameter_to_set.dimension_value = parameter_value 
             response = design.set_parameter(parameter_to_set)
             
-            design.save(self.file_path)
+            design.save(self.file_path_discovery)
 
 
         except IndexError:
@@ -105,6 +105,7 @@ class Discovery_geometry_setup():
             if modeler:
                 modeler.close()
                 print("Ansys Discovery modelář bezpečně uzavřen.") # Volitelné: tisk pro úsporu místa
+        
 
 
         
