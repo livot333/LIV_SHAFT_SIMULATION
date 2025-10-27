@@ -1,11 +1,13 @@
 from ansys.mechanical.core import launch_mechanical
 from ansys.mechanical import core as py_mech
+import os
 
 
 class Setup_mechanical():
-    def __init__(self, geometry_file_path, mechanical_file_path):
+    def __init__(self, geometry_file_path, mechanical_file_path, geometry_parameter):
         self.geometry_file_path = geometry_file_path
         self.mechanical_file_path = mechanical_file_path
+        self.geometry_parameter = geometry_parameter
 
     def run_mechanical_analysis(self):
         app = None
@@ -42,3 +44,4 @@ class Setup_mechanical():
 
 
         return max_stress_global
+    
