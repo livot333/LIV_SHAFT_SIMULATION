@@ -6,9 +6,8 @@ import csv
 
 
 class Discovery_geometry_setup():
-    def __init__(self,file_path_discovery, geometry_parameters_file_path):
+    def __init__(self,file_path_discovery):
         self.file_path_discovery = file_path_discovery
-        self.geometry_parameters_file_path = geometry_parameters_file_path
       
 
     def Discovery_setup(self,number_of_parameter,parameter_value):
@@ -16,7 +15,7 @@ class Discovery_geometry_setup():
         modeler = None
         
         try:
-            modeler = launch_modeler() # Použití správného importu
+            modeler = launch_modeler(mode='discovery') # Použití správného importu
             design = modeler.open_file(self.file_path_discovery)
             
             my_parameters = design.parameters
