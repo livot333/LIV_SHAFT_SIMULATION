@@ -13,45 +13,124 @@ class Setup_mechanical():
         app = None
         max_stress_global = None
 
-        try:
-            
-            app = launch_mechanical()
-            app.DataModel.Project.Open(self.mechanical_file_path)
-            # mechanical = app.Mechanical
-            # mechanical.open(self.mechanical_file_path)
-            model = app.ExtAPI.DataModel.Project.Model
 
-            model.AddStaticStructuralAnalysis()
-            # static_structural_analysis = app.DataModel.AnalysisByName("Static Structural")
-            # static_structural_analysis_solution = static_structural_analysis.Solution
-
-            model.Geometry.UpdateGeometryFromSource()
-            model.Mesh.GenerateMesh()
-            model.Solution.Solve()
+        app = launch_mechanical(
+                additional_switches=[
+                    "-file", self.mechanical_file_path  # Použijeme robustnější "-file"
+                ], 
+                batch=False # Necháme False, abys viděl okno. Změň na True pro běh na pozadí.
+            )
         
-            solution = model.Solution 
+        RESULT_NAME = "Equivalent Stress"
+        ANALYSIS_NAME = "Static Structural"
+        open_path_escaped = self.mechanical_file_path.replace("\\", "\\\\") 
 
-            stress_result = solution.FindResult("EquivalentStress")
-            if not stress_result:
-                stress_result = solution.AddEquivalentStress()
-                print("Přidán objekt pro ekvivalentní von Mises napětí.")
 
-            stress_result.Evaluate()
-            print("Ekvivalentní napětí vypočítáno (Evaluate).")
+        script_text = (
+        "# --- Tento kód běží UVNITŘ Mechanical ---\n"
+        "import clr\n"
+        "import sys\n"
+        "print('Skript spuštěn uvnitř Mechanical...')\n"
+        "\n"
+        "# Otevřít projekt\n"
+        "open_path = r'" + open_path_escaped + "'\n"
+        "print('Pokouším se otevřít projekt: ' + open_path)\n"
+        "ExtAPI.DataModel.Project.Open(open_path)\n"
+        "print('Projekt otevřen.')\n"
+        "\n"
+        "# Přístup k modelu a analýzám (novější API)\n"
+        "project = ExtAPI.DataModel.Project\n"
+        "model = project.Model\n"
+        "\n"
+        "# Najít analýzu podle jména nebo použít první\n"
+        "analysis_name = r'" + ANALYSIS_NAME + "'\n"
+        "analysis = None\n"
+        "for a in model.Analyses:\n"
+        "    try:\n"
+        "        if a.Name == analysis_name:\n"
+        "            analysis = a\n"
+        "            break\n"
+        "    except:\n"
+        "        continue\n"
+        "if analysis is None:\n"
+        "    if model.Analyses.Count > 0:\n"
+        "        analysis = model.Analyses[0]\n"
+        "        print('Analýza s názvem ' + analysis_name + \" nenalezena — používám první analýzu: \" + analysis.Name)\n"
+        "    else:\n"
+        "        raise Exception('V projektu není žádná analýza.')\n"
+        "else:\n"
+        "    print('Nalezena analýza: ' + analysis.Name)\n"
+        "\n"
+        "# Síťování\n"
+        "try:\n"
+        "    mesh = model.Mesh\n"
+        "    print('Generuji síť podle aktuálních nastavení...')\n"
+        "    mesh.GenerateMesh()\n"
+        "    print('Generování sítě dokončeno.')\n"
+        "except Exception as e:\n"
+        "    print('Chyba při generování sítě: ' + str(e))\n"
+        "\n"
+        "# Spustit řešení\n"
+        "solution = analysis.Solution\n"
+        "print('Spouštím řešení (Solve)...')\n"
+        "solution.Solve(True)\n"
+        "print('Řešení dokončeno.')\n"
+        "\n"
+        "# Vyhodnotit výsledky\n"
+        "result_name = r'" + RESULT_NAME + "'\n"
+        "stress_result = None\n"
+        "for child in solution.Children:\n"
+        "    try:\n"
+        "        if child.Name == result_name:\n"
+        "            stress_result = child\n"
+        "            break\n"
+        "    except:\n"
+        "        continue\n"
+        "\n"
+        "if not stress_result:\n"
+        "    print('Výsledek ' + result_name + ' nenalezen — vytvářím nový Equivalent Stress.')\n"
+        "    try:\n"
+        "        stress_result = solution.AddEquivalentStress()\n"
+        "        stress_result.Name = result_name\n"
+        "    except Exception as e:\n"
+        "        print('Nelze vytvořit výsledkový objekt: ' + str(e))\n"
+        "\n"
+        "max_val = None\n"
+        "if stress_result:\n"
+        "    print('Vyhodnocuji výsledky...')\n"
+        "    try:\n"
+        "        if hasattr(stress_result, 'Evaluate'):\n"
+        "            stress_result.Evaluate()\n"
+        "        elif hasattr(stress_result, 'EvaluateAllResults'):\n"
+        "            stress_result.EvaluateAllResults()\n"
+        "        else:\n"
+        "            print('Výsledek nemá žádnou metodu Evaluate – pravděpodobně již vyhodnocen po řešení.')\n"
+        "    except Exception as e:\n"
+        "        print('Chyba při vyhodnocení: ' + str(e))\n"
+        "\n"
+        "    try:\n"
+        "        max_val = stress_result.Maximum.Value\n"
+        "        print('Maximální napětí: {}'.format(max_val))\n"
+        "    except Exception as e:\n"
+        "        print('Nelze získat maximum: ' + str(e))\n"
+        "else:\n"
+        "    print('Žádný výsledkový objekt k vyhodnocení.')\n"
+        "\n"
+        "# --- Návrat hodnoty pro Python ---\n"
+        "max_val\n")
 
-            max_stress_global = stress_result.Maximum
-            print(f"Maximální von Mises napětí v celé doméně: {max_stress_global:.2f}")
-            app.DataModel.Project.Save(self.mechanical_file_path)
 
-        except Exception as e:
-            print(f"CHYBA: Během Mechanical analýzy nastal problém: {e}")
 
-        finally:
-            if app:
-                app.exit()
-                print("Aplikace Mechanical byla bezpečně uzavřena.")
-            else:
-                print("Aplikace Mechanical nebyla ani spuštěna.")
+        solution = app.run_python_script(script_text)
+        # app.DataModel.Project.Open(self.mechanical_file_path)
+        # mechanical = app.Mechanical
+        # mechanical.open(self.mechanical_file_path)
+        
 
+
+
+
+
+        max_stress_global = solution
         return max_stress_global
         
