@@ -25,7 +25,7 @@ class SetupDiscovery:
             print(f"Vybraný parametr: {parameter_to_set.name}")
 
             # Nastavení nové hodnoty
-            print(f"Nastavuji dimension_value = {parameter_value_m} m (z {parameter_value_mm} mm)")
+            # print(f"Nastavuji dimension_value = {parameter_value_m} m (z {parameter_value_mm} mm)")
             parameter_to_set.dimension_value = parameter_value_m
 
             # Uložení parametru

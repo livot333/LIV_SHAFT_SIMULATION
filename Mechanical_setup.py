@@ -26,8 +26,10 @@ class Setup_mechanical():
         open_path_escaped = self.mechanical_file_path.replace("\\", "\\\\") 
 
 
+        # --- Zde začíná proměnná script_text ---
+
         script_text = (
-            "# --- Tento kód běží UVNITŘ Mechanical ---\n"
+                                   "# --- Tento kód běží UVNITŘ Mechanical ---\n"
             "import clr\n"
             "import sys\n"
             "print('Skript spuštěn uvnitř Mechanical...')\n"
@@ -42,63 +44,24 @@ class Setup_mechanical():
             "\n"
             "# --- Otevřít projekt ---\n"
             "open_path = r'" + open_path_escaped + "'\n"
+            "geometry_path = r'" + self.geometry_file_path + "'\n"
             "print('Načítám projekt z disku: ' + open_path)\n"
             "ExtAPI.DataModel.Project.Open(open_path)\n"
             "project = ExtAPI.DataModel.Project\n"
             "model = project.Model\n"
+
             "\n"
-            "# --- Reload geometrie přes konkrétní 'Geometry Import 2' ---\n"
-            "try:\n"
-            "    print('Hledám objekt Geometry Import 2...')\n"
-            "    geom_import = None\n"
-            "    for gi in model.GeometryImportGroup.Children:\n"
-            "        print('  Nalezen import: ' + gi.Name)\n"
-            "        if 'Geometry Import 2' in gi.Name:\n"
-            "            geom_import = gi\n"
-            "            break\n"
-            "\n"
-            "    if geom_import is not None:\n"
-            "        print('Provádím reload geometrie pro: ' + geom_import.Name)\n"
-            "        geom_import.Reload()\n"
-            "        print('✅ Geometrie úspěšně reloadnuta přes Geometry Import 2.')\n"
-            "    else:\n"
-            "        print('⚠️ Nenalezen objekt Geometry Import 2 – vypisuji všechny dostupné Geometry Imports:')\n"
-            "        for gi in model.GeometryImportGroup.Children:\n"
-            "            print('  -> ' + gi.Name)\n"
-            "\n"
-            "    ExtAPI.Graphics.Refresh()\n"
-            "except Exception as e:\n"
-            "    print('❌ Chyba při reloadu geometrie: ' + str(e))\n"
-            "\n"
-            "# --- Vyčistit vygenerovaná data ---\n"
-            "try:\n"
-            "    print('Provádím Clear Generated Data...')\n"
-            "    model.ClearGeneratedData()\n"
-            "    print('✅ Data byla vyčištěna.')\n"
-            "except Exception as e:\n"
-            "    print('⚠️  ClearGeneratedData selhalo: ' + str(e))\n"
-            "\n"
-            "# --- Najít analýzu ---\n"
-            "analysis_name = r'" + ANALYSIS_NAME + "'\n"
-            "analysis = None\n"
-            "for a in model.Analyses:\n"
-            "    try:\n"
-            "        if a.Name == analysis_name:\n"
-            "            analysis = a\n"
-            "            break\n"
-            "    except:\n"
-            "        continue\n"
-            "if analysis is None:\n"
-            "    if model.Analyses.Count > 0:\n"
-            "        analysis = model.Analyses[0]\n"
-            "        print('Analýza s názvem ' + analysis_name + \" nenalezena — používám první: \" + analysis.Name)\n"
-            "    else:\n"
-            "        raise Exception('V projektu není žádná analýza.')\n"
-            "else:\n"
-            "    print('Nalezena analýza: ' + analysis.Name)\n"
-            "\n"
-            "# --- Síťování ---\n"
-            "try:\n"
+            "# --- Import geometrie ---\n"
+            "geometry_import = model.GeometryImportGroup.AddGeometryImport()\n"
+
+            "geometry_import_format = Ansys.Mechanical.DataModel.Enums.GeometryImportPreference.Format.Automatic\n"
+            "geometry_import_preferences = Ansys.ACT.Mechanical.Utilities.GeometryImportPreferences()\n"
+            "geometry_import_preferences.ProcessNamedSelections = True\n"
+
+            "geometry_import.Import(geometry_path, geometry_import_format, geometry_import_preferences)\n" 
+
+            "# --- Mesh ---\n"
+             "try:\n"
             "    mesh = model.Mesh\n"
             "    print('Generuji síť podle aktuálních nastavení...')\n"
             "    mesh.GenerateMesh()\n"
@@ -107,11 +70,8 @@ class Setup_mechanical():
             "    print('❌ Chyba při generování sítě: ' + str(e))\n"
             "\n"
             "# --- Spustit řešení ---\n"
-            "solution = analysis.Solution\n"
-            "print('Spouštím řešení (Solve)...')\n"
+            "solution =model.Analyses[0].Solution\n"
             "solution.Solve(True)\n"
-            "print('✅ Řešení dokončeno.')\n"
-            "\n"
             "# --- Vyhodnotit výsledky ---\n"
             "result_name = r'" + RESULT_NAME + "'\n"
             "stress_result = None\n"
@@ -148,7 +108,10 @@ class Setup_mechanical():
             "\n"
             "# --- Návrat hodnoty pro Python ---\n"
             "max_val\n"
-        )
+
+            )
+
+# --- Zde končí proměnná script_text ---
 
 
 
@@ -165,5 +128,12 @@ class Setup_mechanical():
 
 
         max_stress_global = solution
+        app.run_python_script("ExtAPI.DataModel.Project.Close(False)")
+        app.exit()
         return max_stress_global
         
+
+
+
+
+  
