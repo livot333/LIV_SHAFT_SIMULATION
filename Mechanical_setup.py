@@ -128,12 +128,15 @@ class Setup_mechanical():
 
 
         max_stress_global = solution
-        app.run_python_script("ExtAPI.DataModel.Project.Close(False)")
-        app.exit()
+        app.exit(force=True)
         return max_stress_global
         
 
+# solution = app.run_python_script("geometry_import=ExtAPI.DataModel.Project.Model.GeometryImportGroup[0]\n"
+# "geometry_import.Import(geometry_path)\n")
 
+# solution = app.run_python_script("geopartdel=ExtAPI.DataModel.GeoData.Assemblies[0].AllParts\n"
 
+# "Model.DeleteParts(geopartdel)\n")
 
   

@@ -4,6 +4,7 @@ import Mechanical_setup
 from Mechanical_setup import Setup_mechanical
 import Data_processing
 from Data_processing import Data_setting
+import time
 
 
 geometry_file_path = r"D:\ANSYS\Diplomka\hridel\hridel_new.dsco"
@@ -24,6 +25,7 @@ for  idx, parametr in  enumerate(parametry["p0"]):
 
     Model = Setup_mechanical(geometry_file_path=geometry_file_path,mechanical_file_path=mechanical_file_path)
     Simulation_results = Model.run_mechanical_analysis()
+    time.sleep(20)
     Input_data.results_csv_file(results_folder=results_directory_file_path,results=Simulation_results,parametry={klic: parametry[klic][idx] for klic in parametry})
 
     print(f"dokoncen parametr{idx}")
