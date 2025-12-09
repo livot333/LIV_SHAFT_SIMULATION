@@ -139,4 +139,4 @@ class ModelSelectATuning():
         
         napeti_hodnota = vysledek['prediction_label'].iloc[0]
         
-        return napeti_hodnota
+        return napeti_hodnota 
